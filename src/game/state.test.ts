@@ -1,50 +1,78 @@
 import { describe, expect, it } from 'vitest'
-import { levelFor, makeSet, possibleTargets, ROUNDS_PER_SET } from './levels'
-import { currentTarget, GameState, initialState, reducer, remaining } from './state'
+import { firstPrimes, MAX_FACTORS } from './levels'
+import { type GameState, initialState, reducer, remaining } from './state'
 
-const start = () => reducer(initialState, { type: 'start', seed: 42 })
+const start = (seed = 42) => reducer(initialState, { type: 'start', seed })
 
 function smallestFactor(state: GameState): number {
-  return levelFor(state.wallIndex).primes.find((p) => remaining(state) % p === 0)!
+  return firstPrimes(state.level.primeCount).find((p) => remaining(state) % p === 0)!
 }
 
-describe('levels', () => {
-  it('starts with 2, 3, 5 and plays 2 rounds each of 2, 3 and 4 factors, then adds a prime', () => {
-    const summary = [0, 2, 4, 6, 8, 10, 12].map((i) => {
-      const l = levelFor(i)
-      return `${l.primes.join(',')}x${l.factorCount}`
-    })
-    expect(summary).toEqual([
-      '2,3,5x2',
-      '2,3,5x3',
-      '2,3,5x4',
-      '2,3,5,7x2',
-      '2,3,5,7x3',
-      '2,3,5,7x4',
-      '2,3,5,7,11x2',
-    ])
+function solve(state: GameState): GameState {
+  while (state.status === 'playing') state = reducer(state, { type: 'pick', prime: smallestFactor(state) })
+  return state
+}
+
+/** The first `count` questions of a perfect game. */
+function questions(count: number, seed = 42): GameState[] {
+  const states = [start(seed)]
+  while (states.length < count) {
+    states.push(reducer(solve(states.at(-1)!), { type: 'nextWall' }))
+  }
+  return states
+}
+
+describe('level-up algorithm', () => {
+  const played = questions(90)
+  const at = (score: number) => {
+    const state = played.find((s) => s.score === score)!
+    return [state.level.factorCount, state.level.primeCount]
+  }
+
+  it.each([
+    [0, 2, 3],
+    [8, 2, 3],
+    [10, 3, 3],
+    [22, 3, 3],
+    [25, 4, 3],
+    [41, 4, 3],
+    [45, 2, 4],
+    [53, 2, 4],
+    [55, 3, 4],
+    [67, 3, 4],
+    [70, 4, 4],
+    [86, 4, 4],
+    [90, 2, 5],
+    [135, 2, 6],
+    [180, 2, 7],
+    [225, 5, 7],
+    [230, 6, 7],
+  ])('at score %i asks for %i factors from %i primes', (score, factors, primes) => {
+    expect(at(score)).toEqual([factors, primes])
   })
 
-  it('lists targets with repeated primes', () => {
-    expect(possibleTargets([2, 3], 2)).toEqual([4, 6, 9])
+  it('stops growing while numbers are still exact', () => {
+    const last = questions(200).at(-1)!
+    expect(last.level).toEqual({ factorCount: MAX_FACTORS, primeCount: 7 })
+    expect(Number.isSafeInteger(last.target)).toBe(true)
   })
 
-  it('never repeats a number within a set', () => {
-    for (let seed = 0; seed < 100; seed++) {
-      const [targets] = makeSet(levelFor(0), seed)
-      expect(targets).toHaveLength(ROUNDS_PER_SET)
-      expect(new Set(targets).size).toBe(ROUNDS_PER_SET)
+  it('builds each number from exactly that many of the primes in play', () => {
+    for (const state of questions(120, 7)) {
+      const solved = solve(state)
+      expect(solved.status).toBe('breaking')
+      expect(solved.picked).toHaveLength(state.level.factorCount)
     }
   })
 })
 
 describe('reducer', () => {
-  it('adds a second per correct prime and a point per wall', () => {
+  it('adds a point and a second per correct prime', () => {
     let state = start()
     state = reducer(state, { type: 'pick', prime: smallestFactor(state) })
-    expect(state).toMatchObject({ status: 'playing', timeLeft: 21, score: 0 })
+    expect(state).toMatchObject({ status: 'playing', timeLeft: 21, score: 1 })
     state = reducer(state, { type: 'pick', prime: smallestFactor(state) })
-    expect(state).toMatchObject({ status: 'breaking', timeLeft: 22, score: 1 })
+    expect(state).toMatchObject({ status: 'breaking', timeLeft: 22, score: 2 })
   })
 
   it('ends the game on a wrong prime', () => {
@@ -56,18 +84,5 @@ describe('reducer', () => {
   it('ends the game when time runs out', () => {
     const state = reducer(start(), { type: 'tick', seconds: 25 })
     expect(state).toMatchObject({ status: 'over', timeLeft: 0, overReason: { type: 'time' } })
-  })
-
-  it('can be played through many stages', () => {
-    let state = start()
-    while (state.score < 40) {
-      expect(currentTarget(state)).toBeGreaterThan(1)
-      while (state.status === 'playing') {
-        state = reducer(state, { type: 'pick', prime: smallestFactor(state) })
-      }
-      expect(state.picked).toHaveLength(levelFor(state.wallIndex).factorCount)
-      state = reducer(state, { type: 'nextWall' })
-    }
-    expect(state.wallIndex).toBe(40)
   })
 })

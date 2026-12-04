@@ -43,22 +43,15 @@ body {
   container-type: size;
 }
 
-.canvas {
-  position: absolute;
-  inset: 0;
-}
-
-.canvas canvas {
-  display: block;
-}
-
-/* The wall number when the 3D scene is off. */
+/* The wall number. */
 .number {
   position: absolute;
   inset: 0;
   display: grid;
   place-items: center;
-  font-size: min(34cqw, 55cqh);
+  /* Clear of the timer and score. */
+  padding-top: 56px;
+  font-size: min(34cqw, 42cqh, 190cqw / var(--digits));
   font-weight: 700;
   line-height: 1;
 }
@@ -74,18 +67,11 @@ body {
 .toggle {
   position: absolute;
   bottom: 12px;
+  left: 12px;
   z-index: 1;
   padding: 6px 14px;
   border-width: 2px;
   font-size: 1.1rem;
-}
-
-.toggle.left {
-  left: 12px;
-}
-
-.toggle.right {
-  right: 12px;
 }
 
 .toggle[aria-pressed='true'] {
@@ -159,7 +145,8 @@ body {
 
 .answer {
   align-self: stretch;
-  gap: 10px;
+  flex-wrap: wrap;
+  gap: 4px 10px;
   margin: 0 -12px;
   padding: 10px 12px 12px;
   background: #161616;
@@ -270,7 +257,22 @@ button:disabled {
 }
 
 .with-music .buttons {
-  --height: min(90px, 9.5cqh, 26cqh / var(--rows));
+  --height: min(90px, 9.5cqh, 22cqh / var(--rows));
+  gap: 8px 20px;
+}
+
+.with-music .controls {
+  gap: 8px;
+  padding-bottom: 8px;
+}
+
+.with-music .answer {
+  padding-block: 4px;
+  font-size: 1.4rem;
+}
+
+.with-music .action {
+  padding: 4px;
 }
 
 .number.hit {
@@ -310,7 +312,7 @@ button:disabled {
   display: flex;
   translate: -50% -50%;
   color: #1a6b4a;
-  font-size: min(34cqw, 55cqh);
+  font-size: min(34cqw, 55cqh, 190cqw / var(--digits));
   font-weight: 700;
   line-height: 1;
 }

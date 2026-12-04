@@ -1,37 +1,45 @@
 # Prime Wall
 
 > **This project is AI generated.** The code and documentation were written by Claude
-> (Anthropic) through Claude Code. The 3D model and font are by other people; see Credits.
+> (Anthropic) through Claude Code. The font and music are by other people.
 
-A Three.js + React + TypeScript game. Each wall has a number on it: pick the primes
-that multiply to that number to smash through.
+A React + TypeScript game. Each wall is a number: pick the primes that multiply to it
+to smash through.
 
 ## Rules
 
-- 20 seconds on the clock; each correct prime adds 1 second.
-- Each wall passed scores 1 point.
+- 20 seconds on the clock. Each correct prime adds 1 point and 1 second.
 - One wrong prime, or running out of time, ends the game.
-- Walls come in sets of 2 rounds: 2 factors, then 3, then 4. After that the next
-  prime button is added (2, 3, 5 → 2, 3, 5, 7 → 2, 3, 5, 7, 11 → …) and the sets repeat.
-- Click or tap the buttons, or use keys 1–9 for the buttons from left to right.
+- Each wall number is a product of random primes from the buttons, repeats allowed.
+- Click or tap the buttons, or use keys 1–7 for the buttons in order.
 
-Tune these in `src/game/levels.ts`.
+### Levels
 
-## 3D animation
+You start with 2 factors and the primes 2, 3, 5. When a new question begins with the score
+at a multiple of 5, it needs one more factor. When that would make 5 factors, the next
+prime is added instead and the count returns to 2, until 17 is in play.
 
-The 3D wall and robot are off by default, and the number is shown on its own. Use the
-**3D** button, available before a game and after it ends, to turn them on.
+| Score at start of question | Factors | Primes up to |
+| --- | --- | --- |
+| 0 | 2 | 5 |
+| 10 | 3 | 5 |
+| 25 | 4 | 5 |
+| 45 | 2 | 7 |
+| 90 | 2 | 11 |
+| 135 | 2 | 13 |
+| 180 | 2 | 17 |
+| 225 onward | 5, 6, … up to 12 | 17 |
+
+These are the scores of a game with no mistakes. Tune the numbers in `src/game/levels.ts`.
 
 ## Sound
 
-Sound effects are generated in the browser. The **Music** button, next to the 3D button,
-opens a looping [YouTube video](https://www.youtube.com/watch?v=OjNpRbNdR7E) ("Red Sun in
+Sound effects are generated in the browser. The **Music** button, shown before a game
+and after it, opens a looping [YouTube video](https://www.youtube.com/watch?v=OjNpRbNdR7E) ("Red Sun in
 the Sky") in YouTube's player. It is off by default.
 
 ## Credits
 
-- Character: [RobotExpressive](https://github.com/mrdoob/three.js/tree/r187/examples/models/gltf/RobotExpressive)
-  by Tomás Laulhé, modified by Don McCurdy (CC0 1.0).
 - Font: Barlow Condensed (SIL Open Font License).
 
 ## Develop

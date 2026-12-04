@@ -1,16 +1,23 @@
-import { levelFor, makeSet, SECONDS_PER_CORRECT, START_TIME } from './levels'
+import {
+  firstLevel,
+  type Level,
+  levelUp,
+  makeTarget,
+  POINTS_PER_CORRECT,
+  SECONDS_PER_CORRECT,
+  START_TIME,
+} from './levels'
 
 export type Status = 'ready' | 'playing' | 'breaking' | 'over'
 
 export interface GameState {
   status: Status
-  /** Counts games, so a restart is distinguishable from the previous game. */
-  game: number
-  /** Walls broken. Also the index of the wall currently being solved while playing. */
+  /** One point per correct prime. */
   score: number
   wallIndex: number
-  /** Wall numbers for the current set of rounds. */
-  targets: number[]
+  level: Level
+  /** The number on the current wall. */
+  target: number
   /** Correct primes picked for the current wall. */
   picked: number[]
   timeLeft: number
@@ -26,30 +33,26 @@ export type Action =
 
 export const initialState: GameState = {
   status: 'ready',
-  game: 0,
   score: 0,
   wallIndex: 0,
-  targets: [],
+  level: firstLevel,
+  target: 1,
   picked: [],
   timeLeft: START_TIME,
   seed: 0,
   overReason: null,
 }
 
-export function currentTarget(state: GameState): number {
-  return state.targets[levelFor(state.wallIndex).round]
-}
-
 /** What is still left to factor on the current wall. */
 export function remaining(state: GameState): number {
-  return state.picked.reduce((n, p) => n / p, currentTarget(state))
+  return state.picked.reduce((n, p) => n / p, state.target)
 }
 
 export function reducer(state: GameState, action: Action): GameState {
   switch (action.type) {
     case 'start': {
-      const [targets, seed] = makeSet(levelFor(0), action.seed)
-      return { ...initialState, status: 'playing', game: state.game + 1, targets, seed }
+      const [target, seed] = makeTarget(firstLevel, action.seed)
+      return { ...initialState, status: 'playing', target, seed }
     }
     case 'pick': {
       if (state.status !== 'playing') return state
@@ -57,17 +60,16 @@ export function reducer(state: GameState, action: Action): GameState {
       if (left % action.prime !== 0) {
         return { ...state, status: 'over', overReason: { type: 'wrong', prime: action.prime } }
       }
-      const broke = left === action.prime
       return {
         ...state,
         picked: [...state.picked, action.prime],
         timeLeft: state.timeLeft + SECONDS_PER_CORRECT,
-        score: broke ? state.score + 1 : state.score,
-        status: broke ? 'breaking' : 'playing',
+        score: state.score + POINTS_PER_CORRECT,
+        status: left === action.prime ? 'breaking' : 'playing',
       }
     }
     case 'tick': {
-      // The clock is paused while a wall is breaking.
+      // The clock is paused while a solved number explodes.
       if (state.status !== 'playing') return state
       const timeLeft = Math.max(0, state.timeLeft - action.seconds)
       if (timeLeft > 0) return { ...state, timeLeft }
@@ -75,10 +77,9 @@ export function reducer(state: GameState, action: Action): GameState {
     }
     case 'nextWall': {
       if (state.status !== 'breaking') return state
-      const wallIndex = state.wallIndex + 1
-      const level = levelFor(wallIndex)
-      const [targets, seed] = level.round === 0 ? makeSet(level, state.seed) : [state.targets, state.seed]
-      return { ...state, status: 'playing', wallIndex, targets, seed, picked: [] }
+      const level = levelUp(state.level, state.score)
+      const [target, seed] = makeTarget(level, state.seed)
+      return { ...state, status: 'playing', wallIndex: state.wallIndex + 1, level, target, seed, picked: [] }
     }
   }
 }

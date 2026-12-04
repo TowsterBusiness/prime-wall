@@ -1,17 +1,37 @@
 export const START_TIME = 20
 export const SECONDS_PER_CORRECT = 1
-export const ROUNDS_PER_SET = 2
-/** How many primes multiply to make the wall number, in the order the sets are played. */
-export const FACTOR_COUNTS = [2, 3, 4]
-export const STARTING_PRIME_COUNT = 3
+export const POINTS_PER_CORRECT = 1
+
+export const START_FACTORS = 2
+export const START_PRIMES = 3
+/** 2 to 17. */
+export const MAX_PRIMES = 7
+/** 17^12 is the largest product that JavaScript numbers still hold exactly. */
+export const MAX_FACTORS = 12
+const LEVEL_UP_SCORE = 5
+/** Reaching this many factors adds a prime instead, and starts over. */
+const NEW_PRIME_AT = 5
 
 export interface Level {
-  /** Primes shown as buttons. */
-  primes: number[]
-  /** How many of them (repeats allowed) make up the wall number. */
+  /** How many primes (repeats allowed) multiply to make the wall number. */
   factorCount: number
-  /** 0-based round within the current set. */
-  round: number
+  /** How many primes are shown as buttons. */
+  primeCount: number
+}
+
+export const firstLevel: Level = { factorCount: START_FACTORS, primeCount: START_PRIMES }
+
+/**
+ * Run at the start of each question. A level-up happens only when the score is
+ * exactly a multiple of 5 at that moment.
+ */
+export function levelUp(level: Level, score: number): Level {
+  if (score === 0 || score % LEVEL_UP_SCORE !== 0) return level
+  const factorCount = level.factorCount + 1
+  if (factorCount % NEW_PRIME_AT === 0 && level.primeCount < MAX_PRIMES) {
+    return { factorCount: START_FACTORS, primeCount: level.primeCount + 1 }
+  }
+  return { ...level, factorCount: Math.min(factorCount, MAX_FACTORS) }
 }
 
 export function firstPrimes(count: number): number[] {
@@ -20,16 +40,6 @@ export function firstPrimes(count: number): number[] {
     if (primes.every((p) => n % p !== 0)) primes.push(n)
   }
   return primes
-}
-
-export function levelFor(wallIndex: number): Level {
-  const set = Math.floor(wallIndex / ROUNDS_PER_SET)
-  const stage = Math.floor(set / FACTOR_COUNTS.length)
-  return {
-    primes: firstPrimes(STARTING_PRIME_COUNT + stage),
-    factorCount: FACTOR_COUNTS[set % FACTOR_COUNTS.length],
-    round: wallIndex % ROUNDS_PER_SET,
-  }
 }
 
 /** Seeded generator (mulberry32), so the game reducer can stay pure. */
@@ -41,20 +51,14 @@ export function random(seed: number): [value: number, nextSeed: number] {
   return [((t ^ (t >>> 14)) >>> 0) / 4294967296, nextSeed]
 }
 
-/** Every distinct number made from `count` of the primes, repeats allowed. */
-export function possibleTargets(primes: number[], count: number): number[] {
-  if (count === 0) return [1]
-  return primes.flatMap((p, i) => possibleTargets(primes.slice(i), count - 1).map((rest) => p * rest))
-}
-
-/** The wall numbers for one set: no number appears twice within it. */
-export function makeSet(level: Level, seed: number): [targets: number[], nextSeed: number] {
-  const pool = possibleTargets(level.primes, level.factorCount)
-  const targets: number[] = []
-  while (targets.length < ROUNDS_PER_SET) {
+/** The product of `factorCount` primes, each picked at random from those in play. */
+export function makeTarget(level: Level, seed: number): [target: number, nextSeed: number] {
+  const primes = firstPrimes(level.primeCount)
+  let target = 1
+  for (let i = 0; i < level.factorCount; i++) {
     const [value, next] = random(seed)
     seed = next
-    targets.push(...pool.splice(Math.floor(value * pool.length), 1))
+    target *= primes[Math.floor(value * primes.length)]
   }
-  return [targets, seed]
+  return [target, seed]
 }

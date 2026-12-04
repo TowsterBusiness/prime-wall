@@ -1,18 +1,16 @@
-import { type CSSProperties, useCallback, useEffect, useReducer, useState } from 'react'
+import { type CSSProperties, useCallback, useEffect, useMemo, useReducer, useState } from 'react'
 import { playBreak, playFail, playHit, unlockSound } from './audio/sfx'
 import { Burst } from './components/Burst'
 import { Music } from './components/Music'
-import { type AssetStatus, GameCanvas } from './components/GameCanvas'
-import { levelFor, START_TIME } from './game/levels'
-import { currentTarget, initialState, reducer, remaining } from './game/state'
+import { firstPrimes, START_TIME } from './game/levels'
+import { initialState, reducer, remaining } from './game/state'
 
-const BREAK_MS = 900
-/** The 2D explosion is shorter than the wall falling, so move on sooner. */
-const PLAIN_BREAK_MS = 550
-const ANIMATE_KEY = 'prime-wall-3d'
+/** How long a solved number takes to explode before the next one appears. */
+const BREAK_MS = 550
 /** Ignore restart input briefly, so a hurried tap does not skip the game over screen. */
 const RESTART_DELAY_MS = 600
-const BEST_KEY = 'prime-wall-best'
+// Scores count correct primes; the older 'prime-wall-best' counted walls.
+const BEST_KEY = 'prime-wall-best-points'
 
 function loadBest(): number {
   try {
@@ -22,27 +20,15 @@ function loadBest(): number {
   }
 }
 
-function loadAnimate(): boolean {
-  try {
-    return localStorage.getItem(ANIMATE_KEY) === 'on'
-  } catch {
-    return false
-  }
-}
-
 export default function App() {
   const [state, dispatch] = useReducer(reducer, initialState)
   const [best, setBest] = useState(loadBest)
   const [canRestart, setCanRestart] = useState(true)
-  const [animate, setAnimate] = useState(loadAnimate)
-  const [sceneAssets, setAssets] = useState<AssetStatus>('loading')
-  // Only the 3D scene has anything to load.
-  const assets: AssetStatus = animate ? sceneAssets : 'ready'
   const { status, score, picked, timeLeft, overReason } = state
-
   const [music, setMusic] = useState(false)
-  const level = levelFor(state.wallIndex)
-  const target = status === 'ready' ? null : currentTarget(state)
+  const { factorCount, primeCount } = state.level
+  const primes = useMemo(() => firstPrimes(primeCount), [primeCount])
+  const target = status === 'ready' ? null : state.target
 
   const start = useCallback(() => {
     dispatch({ type: 'start', seed: Math.floor(Math.random() * 2 ** 31) })
@@ -62,9 +48,9 @@ export default function App() {
 
   useEffect(() => {
     if (status !== 'breaking') return
-    const id = setTimeout(() => dispatch({ type: 'nextWall' }), animate ? BREAK_MS : PLAIN_BREAK_MS)
+    const id = setTimeout(() => dispatch({ type: 'nextWall' }), BREAK_MS)
     return () => clearTimeout(id)
-  }, [status, animate])
+  }, [status])
 
   useEffect(() => {
     if (status !== 'over') return
@@ -95,64 +81,38 @@ export default function App() {
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return
-      const prime = level.primes[Number(event.key) - 1]
+      const prime = primes[Number(event.key) - 1]
       if (prime) dispatch({ type: 'pick', prime })
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [level.primes])
+  }, [primes])
 
   // After a loss the answer is filled in: correct picks first, then the ones still missing.
-  const missed = status === 'over' ? factorise(remaining(state), level.primes) : []
-  const toggleAnimate = () => {
-    const next = !animate
-    setAnimate(next)
-    setAssets('loading')
-    try {
-      localStorage.setItem(ANIMATE_KEY, next ? 'on' : 'off')
-    } catch {
-      // The choice just isn't remembered.
-    }
-  }
-
+  const missed = status === 'over' ? factorise(remaining(state), primes) : []
   const label = target === null ? '?' : String(target)
 
-  const slots = Array.from({ length: level.factorCount }, (_, i) => ({
+  const slots = Array.from({ length: factorCount }, (_, i) => ({
     prime: picked[i] ?? missed[i - picked.length],
     missed: i >= picked.length,
   }))
   const wrong = overReason?.type === 'wrong' ? overReason.prime : null
 
-  const action =
-    assets === 'error'
-      ? { label: 'Didn’t load. Retry', run: () => window.location.reload(), disabled: false }
-      : assets === 'loading'
-        ? { label: 'Loading…', run: start, disabled: true }
-        : status === 'over'
-          ? { label: 'Game over', run: start, disabled: !canRestart }
-          : { label: 'Start', run: start, disabled: false }
   const showAction = status === 'ready' || status === 'over'
 
   return (
-    <main className={`game ${music ? 'with-music' : ''}`}>
+    <main
+      className={`game ${music ? 'with-music' : ''}`}
+      // Long numbers are set smaller so they fit across the screen.
+      style={{ '--digits': label.length } as CSSProperties}
+    >
       {music && <Music />}
       <div className="stage">
-        {animate ? (
-          <GameCanvas
-            status={status}
-            game={state.game}
-            wallIndex={state.wallIndex}
-            label={label}
-            hits={picked.length}
-            onAssets={setAssets}
-          />
-        ) : (
-          status !== 'breaking' && (
-            // Remounted on each correct prime, to replay the pop.
-            <div key={picked.length} className={`number ${status} ${picked.length ? 'hit' : ''}`}>
-              {label}
-            </div>
-          )
+        {status !== 'breaking' && (
+          // Remounted on each correct prime, to replay the pop.
+          <div key={picked.length} className={`number ${status} ${picked.length ? 'hit' : ''}`}>
+            {label}
+          </div>
         )}
 
         {status === 'playing' && picked.length > 0 && (
@@ -162,19 +122,9 @@ export default function App() {
 
         {/* Hidden during play, where a stray tap would cost time. */}
         {(status === 'ready' || status === 'over') && (
-          <>
-            <button
-              type="button"
-              className="toggle left"
-              aria-pressed={music}
-              onClick={() => setMusic(!music)}
-            >
-              Music {music ? 'on' : 'off'}
-            </button>
-            <button type="button" className="toggle right" aria-pressed={animate} onClick={toggleAnimate}>
-              3D {animate ? 'on' : 'off'}
-            </button>
-          </>
+          <button type="button" className="toggle" aria-pressed={music} onClick={() => setMusic(!music)}>
+            Music {music ? 'on' : 'off'}
+          </button>
         )}
 
         {status !== 'ready' && (
@@ -210,9 +160,9 @@ export default function App() {
         </div>
         <div
           className="buttons"
-          style={{ '--rows': Math.ceil(level.primes.length / 2) } as CSSProperties}
+          style={{ '--rows': Math.ceil(primes.length / 2) } as CSSProperties}
         >
-          {level.primes.map((prime) => (
+          {primes.map((prime) => (
             <button
               key={prime}
               type="button"
@@ -234,10 +184,10 @@ export default function App() {
         <button
           type="button"
           className={`action ${showAction ? '' : 'hidden'}`}
-          onClick={action.run}
-          disabled={action.disabled}
+          onClick={start}
+          disabled={status === 'over' && !canRestart}
         >
-          {action.label}
+          {status === 'over' ? 'Game over' : 'Start'}
         </button>
       </footer>
     </main>
