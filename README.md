@@ -17,6 +17,11 @@ that multiply to that number to smash through.
 
 Tune these in `src/game/levels.ts`.
 
+## 3D animation
+
+The 3D wall and robot are off by default, and the number is shown on its own. Use the
+**3D** button, available before a game and after it ends, to turn them on.
+
 ## Credits
 
 - Character: [RobotExpressive](https://github.com/mrdoob/three.js/tree/r187/examples/models/gltf/RobotExpressive)

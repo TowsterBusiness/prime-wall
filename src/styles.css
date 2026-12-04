@@ -50,6 +50,39 @@ body {
   display: block;
 }
 
+/* The wall number when the 3D scene is off. */
+.number {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: min(34cqw, 24cqh);
+  font-weight: 700;
+  line-height: 1;
+}
+
+.number.breaking {
+  color: #1a6b4a;
+}
+
+.number.over {
+  color: #b3200c;
+}
+
+.toggle {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  padding: 6px 14px;
+  border-width: 2px;
+  font-size: 1.1rem;
+}
+
+.toggle[aria-pressed='true'] {
+  color: #fff;
+  background: #141414;
+}
+
 .hud {
   position: absolute;
   top: 0;
@@ -145,19 +178,12 @@ body {
   text-align: center;
 }
 
-/* Square tiles with wide gaps: 3 fit across, then they wrap. */
+/* Two buttons per row; they get shorter as rows are added, so the scene keeps its space. */
 .buttons {
-  --gap: clamp(20px, 8cqw, 44px);
-  --tile: min(112px, 14cqh, (100cqw - 24px - 2 * var(--gap)) / 3);
+  --height: min(100px, 13cqh, 36cqh / var(--rows));
   flex-wrap: wrap;
-  gap: var(--gap);
-  width: 100%;
-}
-
-/* Tighter once there are many primes, so the scene keeps its space. */
-.buttons.many {
-  --gap: 14px;
-  --tile: min(90px, 11cqh, (100cqw - 24px - 3 * var(--gap)) / 4);
+  gap: 12px 20px;
+  width: min(100%, 440px);
 }
 
 button {
@@ -187,9 +213,9 @@ button:disabled {
 }
 
 .buttons button {
-  width: var(--tile);
-  height: var(--tile);
-  font-size: calc(var(--tile) * 0.6);
+  width: calc(50% - 10px);
+  height: var(--height);
+  font-size: calc(var(--height) * 0.62);
 }
 
 .buttons button:disabled {
@@ -236,11 +262,7 @@ button:disabled {
   }
 
   .buttons {
-    --tile: 60px;
-  }
-
-  .buttons.many {
-    --tile: 44px;
+    gap: 6px 20px;
   }
 
   .action {

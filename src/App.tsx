@@ -1,9 +1,12 @@
-import { useCallback, useEffect, useReducer, useState } from 'react'
+import { type CSSProperties, useCallback, useEffect, useReducer, useState } from 'react'
 import { type AssetStatus, GameCanvas } from './components/GameCanvas'
 import { levelFor, START_TIME } from './game/levels'
 import { currentTarget, initialState, reducer, remaining } from './game/state'
 
 const BREAK_MS = 900
+/** Without the animation there is nothing to watch, so move on sooner. */
+const PLAIN_BREAK_MS = 250
+const ANIMATE_KEY = 'prime-wall-3d'
 /** Ignore restart input briefly, so a hurried tap does not skip the game over screen. */
 const RESTART_DELAY_MS = 600
 const BEST_KEY = 'prime-wall-best'
@@ -16,11 +19,22 @@ function loadBest(): number {
   }
 }
 
+function loadAnimate(): boolean {
+  try {
+    return localStorage.getItem(ANIMATE_KEY) === 'on'
+  } catch {
+    return false
+  }
+}
+
 export default function App() {
   const [state, dispatch] = useReducer(reducer, initialState)
   const [best, setBest] = useState(loadBest)
   const [canRestart, setCanRestart] = useState(true)
-  const [assets, setAssets] = useState<AssetStatus>('loading')
+  const [animate, setAnimate] = useState(loadAnimate)
+  const [sceneAssets, setAssets] = useState<AssetStatus>('loading')
+  // Only the 3D scene has anything to load.
+  const assets: AssetStatus = animate ? sceneAssets : 'ready'
   const { status, score, picked, timeLeft, overReason } = state
 
   const level = levelFor(state.wallIndex)
@@ -44,9 +58,9 @@ export default function App() {
 
   useEffect(() => {
     if (status !== 'breaking') return
-    const id = setTimeout(() => dispatch({ type: 'nextWall' }), BREAK_MS)
+    const id = setTimeout(() => dispatch({ type: 'nextWall' }), animate ? BREAK_MS : PLAIN_BREAK_MS)
     return () => clearTimeout(id)
-  }, [status])
+  }, [status, animate])
 
   useEffect(() => {
     if (status !== 'over') return
@@ -78,6 +92,19 @@ export default function App() {
 
   // After a loss the answer is filled in: correct picks first, then the ones still missing.
   const missed = status === 'over' ? factorise(remaining(state), level.primes) : []
+  const toggleAnimate = () => {
+    const next = !animate
+    setAnimate(next)
+    setAssets('loading')
+    try {
+      localStorage.setItem(ANIMATE_KEY, next ? 'on' : 'off')
+    } catch {
+      // The choice just isn't remembered.
+    }
+  }
+
+  const label = target === null ? '?' : String(target)
+
   const slots = Array.from({ length: level.factorCount }, (_, i) => ({
     prime: picked[i] ?? missed[i - picked.length],
     missed: i >= picked.length,
@@ -97,14 +124,25 @@ export default function App() {
   return (
     <main className="game">
       <div className="stage">
-        <GameCanvas
-          status={status}
-          game={state.game}
-          wallIndex={state.wallIndex}
-          label={target === null ? '?' : String(target)}
-          hits={picked.length}
-          onAssets={setAssets}
-        />
+        {animate ? (
+          <GameCanvas
+            status={status}
+            game={state.game}
+            wallIndex={state.wallIndex}
+            label={label}
+            hits={picked.length}
+            onAssets={setAssets}
+          />
+        ) : (
+          <div className={`number ${status}`}>{label}</div>
+        )}
+
+        {/* Hidden during play, where a stray tap would cost time. */}
+        {(status === 'ready' || status === 'over') && (
+          <button type="button" className="toggle" aria-pressed={animate} onClick={toggleAnimate}>
+            3D {animate ? 'on' : 'off'}
+          </button>
+        )}
 
         {status !== 'ready' && (
           <header className="hud">
@@ -137,7 +175,10 @@ export default function App() {
             </span>
           ))}
         </div>
-        <div className={`buttons ${level.primes.length > 6 ? 'many' : ''}`}>
+        <div
+          className="buttons"
+          style={{ '--rows': Math.ceil(level.primes.length / 2) } as CSSProperties}
+        >
           {level.primes.map((prime) => (
             <button
               key={prime}
