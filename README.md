@@ -1,7 +1,7 @@
 # Prime Wall
 
 > **This project is AI generated.** The code and documentation were written by Claude
-> (Anthropic) through Claude Code. The font and music are by other people.
+> (Anthropic) through Claude Code. The font is by other people.
 > Sorry about that lol but I just wanted this game for my fun anyway
 
 Play Here: primewall.towster.me
@@ -34,13 +34,6 @@ prime is added instead and the count returns to 2, until 17 is in play.
 | 225 onward | 5, 6, … up to 12 | 17 |
 
 These are the scores of a game with no mistakes. Tune the numbers in `src/game/levels.ts`.
-
-## Sound
-
-Sound effects are generated in the browser. They are on by default; turn them off with the
-**Effects** button. The **Music** button, shown before a game
-and after it, opens a looping [YouTube video](https://www.youtube.com/watch?v=OjNpRbNdR7E) ("Red Sun in
-the Sky") in YouTube's player. It is off by default.
 
 ## Credits
 

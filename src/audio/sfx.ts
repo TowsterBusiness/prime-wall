@@ -1,13 +1,8 @@
 // Sound effects are synthesised with the Web Audio API, so there are no files to load.
 let context: AudioContext | null = null
-let enabled = false
-
-export function setSoundEnabled(on: boolean) {
-  enabled = on
-}
 
 function audio(): AudioContext | null {
-  if (!enabled || typeof AudioContext === 'undefined') return null
+  if (typeof AudioContext === 'undefined') return null
   context ??= new AudioContext()
   return context
 }
@@ -16,7 +11,7 @@ function audio(): AudioContext | null {
 export function unlockSound(): () => void {
   const events = ['pointerup', 'touchend', 'keydown'] as const
   const resume = () => {
-    if (enabled) void audio()?.resume()
+    void audio()?.resume()
   }
   events.forEach((e) => window.addEventListener(e, resume))
   return () => events.forEach((e) => window.removeEventListener(e, resume))
