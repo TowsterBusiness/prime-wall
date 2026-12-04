@@ -1,5 +1,8 @@
 # Prime Wall
 
+> **This project is AI generated.** The code and documentation were written by Claude
+> (Anthropic) through Claude Code. The 3D model and font are by other people; see Credits.
+
 A Three.js + React + TypeScript game. Each wall has a number on it: pick the primes
 that multiply to that number to smash through.
 
@@ -35,4 +38,5 @@ npm run build
 2. Commit and push to `main`. The workflow in `.github/workflows/deploy.yml` tests,
    builds and publishes the game.
 
-It will be served at `https://<user>.github.io/<repo>/`.
+This repository is served at <https://primewall.towster.me/>. The custom domain is set
+under **Settings → Pages**, with a DNS `CNAME` record pointing to `towsterbusiness.github.io`.
