@@ -1,11 +1,14 @@
 import { type CSSProperties, useCallback, useEffect, useReducer, useState } from 'react'
+import { playBreak, playFail, playHit, unlockSound } from './audio/sfx'
+import { Burst } from './components/Burst'
+import { Music } from './components/Music'
 import { type AssetStatus, GameCanvas } from './components/GameCanvas'
 import { levelFor, START_TIME } from './game/levels'
 import { currentTarget, initialState, reducer, remaining } from './game/state'
 
 const BREAK_MS = 900
-/** Without the animation there is nothing to watch, so move on sooner. */
-const PLAIN_BREAK_MS = 250
+/** The 2D explosion is shorter than the wall falling, so move on sooner. */
+const PLAIN_BREAK_MS = 550
 const ANIMATE_KEY = 'prime-wall-3d'
 /** Ignore restart input briefly, so a hurried tap does not skip the game over screen. */
 const RESTART_DELAY_MS = 600
@@ -37,6 +40,7 @@ export default function App() {
   const assets: AssetStatus = animate ? sceneAssets : 'ready'
   const { status, score, picked, timeLeft, overReason } = state
 
+  const [music, setMusic] = useState(false)
   const level = levelFor(state.wallIndex)
   const target = status === 'ready' ? null : currentTarget(state)
 
@@ -78,6 +82,14 @@ export default function App() {
       // Storage can be unavailable (private browsing); the best score just isn't kept.
     }
   }, [score, best])
+
+  useEffect(unlockSound, [])
+
+  useEffect(() => {
+    if (status === 'playing' && picked.length > 0) playHit(picked.length)
+    if (status === 'breaking') playBreak()
+    if (status === 'over') playFail()
+  }, [status, picked.length])
 
   // Keys 1-9 press the buttons in order.
   useEffect(() => {
@@ -122,7 +134,8 @@ export default function App() {
   const showAction = status === 'ready' || status === 'over'
 
   return (
-    <main className="game">
+    <main className={`game ${music ? 'with-music' : ''}`}>
+      {music && <Music />}
       <div className="stage">
         {animate ? (
           <GameCanvas
@@ -134,14 +147,34 @@ export default function App() {
             onAssets={setAssets}
           />
         ) : (
-          <div className={`number ${status}`}>{label}</div>
+          status !== 'breaking' && (
+            // Remounted on each correct prime, to replay the pop.
+            <div key={picked.length} className={`number ${status} ${picked.length ? 'hit' : ''}`}>
+              {label}
+            </div>
+          )
         )}
+
+        {status === 'playing' && picked.length > 0 && (
+          <Burst key={`${state.wallIndex}-${picked.length}`} pieces={12} reach={34} />
+        )}
+        {status === 'breaking' && <Burst key={state.wallIndex} pieces={44} reach={80} text={label} />}
 
         {/* Hidden during play, where a stray tap would cost time. */}
         {(status === 'ready' || status === 'over') && (
-          <button type="button" className="toggle" aria-pressed={animate} onClick={toggleAnimate}>
-            3D {animate ? 'on' : 'off'}
-          </button>
+          <>
+            <button
+              type="button"
+              className="toggle left"
+              aria-pressed={music}
+              onClick={() => setMusic(!music)}
+            >
+              Music {music ? 'on' : 'off'}
+            </button>
+            <button type="button" className="toggle right" aria-pressed={animate} onClick={toggleAnimate}>
+              3D {animate ? 'on' : 'off'}
+            </button>
+          </>
         )}
 
         {status !== 'ready' && (

@@ -22,6 +22,12 @@ Tune these in `src/game/levels.ts`.
 The 3D wall and robot are off by default, and the number is shown on its own. Use the
 **3D** button, available before a game and after it ends, to turn them on.
 
+## Sound
+
+Sound effects are generated in the browser. The **Music** button, next to the 3D button,
+opens a looping [YouTube video](https://www.youtube.com/watch?v=OjNpRbNdR7E) ("Red Sun in
+the Sky") in YouTube's player. It is off by default.
+
 ## Credits
 
 - Character: [RobotExpressive](https://github.com/mrdoob/three.js/tree/r187/examples/models/gltf/RobotExpressive)
