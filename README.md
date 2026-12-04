@@ -2,6 +2,9 @@
 
 > **This project is AI generated.** The code and documentation were written by Claude
 > (Anthropic) through Claude Code. The font and music are by other people.
+> Sorry about that lol but I just wanted this game for my fun anyway
+
+Play Here: primewall.towster.me
 
 A React + TypeScript game. Each wall is a number: pick the primes that multiply to it
 to smash through.
