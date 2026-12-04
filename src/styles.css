@@ -67,11 +67,18 @@ body {
 .toggle {
   position: absolute;
   bottom: 12px;
-  left: 12px;
   z-index: 1;
   padding: 6px 14px;
   border-width: 2px;
   font-size: 1.1rem;
+}
+
+.toggle.left {
+  left: 12px;
+}
+
+.toggle.right {
+  right: 12px;
 }
 
 .toggle[aria-pressed='true'] {

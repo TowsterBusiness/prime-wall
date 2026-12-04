@@ -1,5 +1,5 @@
 import { type CSSProperties, useCallback, useEffect, useMemo, useReducer, useState } from 'react'
-import { playBreak, playFail, playHit, unlockSound } from './audio/sfx'
+import { playBreak, playFail, playHit, setSoundEnabled, unlockSound } from './audio/sfx'
 import { Burst } from './components/Burst'
 import { Music } from './components/Music'
 import { firstPrimes, START_TIME } from './game/levels'
@@ -20,12 +20,23 @@ function loadBest(): number {
   }
 }
 
+const EFFECTS_KEY = 'prime-wall-effects'
+
+function loadEffects(): boolean {
+  try {
+    return localStorage.getItem(EFFECTS_KEY) !== 'off'
+  } catch {
+    return true
+  }
+}
+
 export default function App() {
   const [state, dispatch] = useReducer(reducer, initialState)
   const [best, setBest] = useState(loadBest)
   const [canRestart, setCanRestart] = useState(true)
   const { status, score, picked, timeLeft, overReason } = state
   const [music, setMusic] = useState(false)
+  const [effects, setEffects] = useState(loadEffects)
   const { factorCount, primeCount } = state.level
   const primes = useMemo(() => firstPrimes(primeCount), [primeCount])
   const target = status === 'ready' ? null : state.target
@@ -70,6 +81,15 @@ export default function App() {
   }, [score, best])
 
   useEffect(unlockSound, [])
+
+  useEffect(() => {
+    setSoundEnabled(effects)
+    try {
+      localStorage.setItem(EFFECTS_KEY, effects ? 'on' : 'off')
+    } catch {
+      // The choice just isn't remembered.
+    }
+  }, [effects])
 
   useEffect(() => {
     if (status === 'playing' && picked.length > 0) playHit(picked.length)
@@ -122,9 +142,24 @@ export default function App() {
 
         {/* Hidden during play, where a stray tap would cost time. */}
         {(status === 'ready' || status === 'over') && (
-          <button type="button" className="toggle" aria-pressed={music} onClick={() => setMusic(!music)}>
-            Music {music ? 'on' : 'off'}
-          </button>
+          <>
+            <button
+              type="button"
+              className="toggle left"
+              aria-pressed={music}
+              onClick={() => setMusic(!music)}
+            >
+              Music {music ? 'on' : 'off'}
+            </button>
+            <button
+              type="button"
+              className="toggle right"
+              aria-pressed={effects}
+              onClick={() => setEffects(!effects)}
+            >
+              Effects {effects ? 'on' : 'off'}
+            </button>
+          </>
         )}
 
         {status !== 'ready' && (

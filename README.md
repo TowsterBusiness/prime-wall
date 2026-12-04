@@ -37,7 +37,8 @@ These are the scores of a game with no mistakes. Tune the numbers in `src/game/l
 
 ## Sound
 
-Sound effects are generated in the browser. The **Music** button, shown before a game
+Sound effects are generated in the browser. They are on by default; turn them off with the
+**Effects** button. The **Music** button, shown before a game
 and after it, opens a looping [YouTube video](https://www.youtube.com/watch?v=OjNpRbNdR7E) ("Red Sun in
 the Sky") in YouTube's player. It is off by default.
 
