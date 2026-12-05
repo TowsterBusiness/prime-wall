@@ -35,6 +35,11 @@ prime is added instead and the count returns to 2, until 17 is in play.
 
 These are the scores of a game with no mistakes. Tune the numbers in `src/game/levels.ts`.
 
+## Glossary
+
+The **Glossary** button, shown before a game and after it, lists every wall number with its
+factors, for 2 to 12 factors of the primes up to 17. Numbers ending in 0 are left out.
+
 ## Credits
 
 - Font: Barlow Condensed (SIL Open Font License).

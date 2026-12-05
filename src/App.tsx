@@ -1,6 +1,7 @@
 import { type CSSProperties, useCallback, useEffect, useMemo, useReducer, useState } from 'react'
 import { playBreak, playFail, playHit, unlockSound } from './audio/sfx'
 import { Burst } from './components/Burst'
+import { Glossary } from './components/Glossary'
 import { firstPrimes, START_TIME } from './game/levels'
 import { initialState, reducer, remaining } from './game/state'
 
@@ -24,6 +25,7 @@ export default function App() {
   const [best, setBest] = useState(loadBest)
   const [canRestart, setCanRestart] = useState(true)
   const { status, score, picked, timeLeft, overReason } = state
+  const [showGlossary, setShowGlossary] = useState(false)
   const { factorCount, primeCount } = state.level
   const primes = useMemo(() => firstPrimes(primeCount), [primeCount])
   const target = status === 'ready' ? null : state.target
@@ -117,6 +119,13 @@ export default function App() {
         )}
         {status === 'breaking' && <Burst key={state.wallIndex} pieces={44} reach={80} text={label} />}
 
+        {/* Hidden during play, where a stray tap would cost time. */}
+        {(status === 'ready' || status === 'over') && (
+          <button type="button" className="open-glossary" onClick={() => setShowGlossary(true)}>
+            Glossary
+          </button>
+        )}
+
         {status !== 'ready' && (
           <header className="hud">
             <div className={`timer ${status === 'playing' && timeLeft <= 5 ? 'low' : ''}`}>
@@ -180,6 +189,7 @@ export default function App() {
           {status === 'over' ? 'Game over' : 'Start'}
         </button>
       </footer>
+      {showGlossary && <Glossary onClose={() => setShowGlossary(false)} />}
     </main>
   )
 }

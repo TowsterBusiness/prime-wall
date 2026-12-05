@@ -64,6 +64,89 @@ body {
   color: #b3200c;
 }
 
+.open-glossary {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  z-index: 1;
+  padding: 6px 14px;
+  border-width: 2px;
+  font-size: 1.1rem;
+}
+
+.glossary {
+  width: min(100vw - 24px, 440px);
+  height: calc(100dvh - 24px);
+  margin: auto;
+  padding: 0;
+  background: #f4f4f1;
+  border: 3px solid #141414;
+}
+
+.glossary[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.glossary::backdrop {
+  background: #000000b3;
+}
+
+.glossary header,
+.glossary label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px 0;
+  font-size: 1.2rem;
+}
+
+.glossary header {
+  justify-content: space-between;
+}
+
+.glossary header button {
+  padding: 4px 12px;
+  border-width: 2px;
+  touch-action: manipulation;
+}
+
+.glossary select {
+  font: inherit;
+  padding: 2px 8px;
+}
+
+.glossary ul {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  margin-top: 10px;
+  border-top: 2px solid #141414;
+  list-style: none;
+}
+
+.glossary li {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  padding: 6px 14px;
+  border-bottom: 1px solid #14141424;
+  font-size: 1.2rem;
+  /* The longest lists run to thousands of rows. */
+  content-visibility: auto;
+  contain-intrinsic-height: auto 40px;
+}
+
+.glossary li strong {
+  font-size: 1.4rem;
+}
+
+.glossary li span {
+  text-align: right;
+}
+
 .hud {
   position: absolute;
   top: 0;
